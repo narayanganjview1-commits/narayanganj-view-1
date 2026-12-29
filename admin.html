@@ -358,7 +358,7 @@
       try {
         await auth.signInWithEmailAndPassword(email, pass);
       } catch (err) {
-        errEl.textContent = 'লগইন ব্যর্থ হয়েছে: ইমেইল বা পাসওয়ার্ড সঠিক কি না যাচাই করুন।';
+        errEl.textContent = 'সমস্যা: ' + (err.code || err.message);
         errEl.classList.remove('hidden');
       }
     });
