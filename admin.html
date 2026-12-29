@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>এডমিন প্যানেল — নারায়ণগঞ্জ ভিউ</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Noto+Serif+Bengali:wght@600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Hind Siliguri"', 'sans-serif'],
+            serif: ['"Noto Serif Bengali"', 'serif'],
+          },
+          colors: { brand: { red: '#B91C1C', dark: '#991B1B' } }
+        }
+      }
+    };
+  </script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <!-- Firebase Compat SDK -->
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+  <script src="firebase-config.js"></script>
+  <style>
+    body { font-family: 'Hind Siliguri', sans-serif; }
+    .font-editorial { font-family: 'Noto Serif Bengali', serif; }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-900 min-h-screen antialiased">
+
+  <!-- Login Screen -->
+  <div id="loginScreen" class="min-h-screen flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-white rounded-2xl shadow-lg border border-slate-200 p-7">
+      <div class="flex items-center gap-3 mb-6">
+        <div class="w-11 h-11 rounded-xl bg-brand-red text-white flex items-center justify-center font-editorial font-extrabold text-2xl">ন</div>
+        <div>
+          <h1 class="font-editorial text-2xl font-bold leading-none">নারায়ণগঞ্জ <span class="text-brand-red">ভিউ</span></h1>
+          <p class="text-xs text-slate-500 mt-1">এডমিন লগইন প্যানেল</p>
+        </div>
+      </div>
+
+      <form id="loginForm" class="space-y-4">
+        <div>
+          <label class="block text-sm font-semibold mb-1">এডমিন ইমেইল</label>
+          <input id="loginEmail" type="email" required placeholder="আপনার ইমেইল লিখুন" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-brand-red focus:outline-none text-sm" />
+        </div>
+        <div>
+          <label class="block text-sm font-semibold mb-1">পাসওয়ার্ড</label>
+          <input id="loginPassword" type="password" required placeholder="আপনার পাসওয়ার্ড লিখুন" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-brand-red focus:outline-none text-sm" />
+        </div>
+        <p id="loginError" class="hidden text-xs text-red-600 font-medium bg-red-50 border border-red-200 rounded-lg p-2.5"></p>
+        <button id="loginSubmitBtn" type="submit" class="w-full py-2.5 rounded-xl bg-brand-red hover:bg-brand-dark text-white font-semibold text-sm transition-colors">
+          লগইন করুন
+        </button>
+      </form>
+
+      <div class="mt-5 pt-4 border-t border-slate-100 text-center">
+        <a href="index.html" class="text-xs font-semibold text-slate-600 hover:text-brand-red">← মূল ওয়েবসাইটে ফিরে যান</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Dashboard Screen -->
+  <div id="dashboardScreen" class="hidden min-h-screen flex flex-col">
+    <!-- Top Header -->
+    <header class="bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-20">
+      <div class="max-w-6xl mx-auto px-4 h-14 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-lg bg-brand-red flex items-center justify-center font-editorial font-extrabold text-lg">ন</div>
+          <span class="font-editorial text-lg font-bold">নারায়ণগঞ্জ ভিউ <span class="text-xs font-sans font-normal text-red-300 ml-1">এডমিন</span></span>
+        </div>
+        <div class="flex items-center gap-2 sm:gap-3">
+          <a href="index.html" target="_blank" class="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-medium inline-flex items-center gap-1.5">
+            <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+            <span class="hidden sm:inline">সাইট দেখুন</span>
+          </a>
+          <button id="logoutBtn" type="button" class="px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-xs font-semibold inline-flex items-center gap-1.5">
+            <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+            লগআউট
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="max-w-6xl mx-auto w-full px-4 py-6 flex-1 space-y-6">
+      <!-- Stats Row -->
+      <div class="grid grid-cols-3 gap-3 sm:gap-4">
+        <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+          <p class="text-xs text-slate-500">মোট প্রকাশিত সংবাদ</p>
+          <p id="statArticles" class="font-editorial text-2xl sm:text-3xl font-bold text-slate-900 mt-1">0</p>
+        </div>
+        <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+          <p class="text-xs text-slate-500">পাঠকের মন্তব্য</p>
+          <p id="statComments" class="font-editorial text-2xl sm:text-3xl font-bold text-slate-900 mt-1">0</p>
+        </div>
+        <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+          <p class="text-xs text-slate-500">নিউজলেটার সাবস্ক্রাইবার</p>
+          <p id="statSubscribers" class="font-editorial text-2xl sm:text-3xl font-bold text-slate-900 mt-1">0</p>
+        </div>
+      </div>
+
+      <!-- Tabs -->
+      <div class="flex items-center gap-2 overflow-x-auto pb-1">
+        <button type="button" data-tab="editor" class="tab-btn whitespace-nowrap px-4 py-2 rounded-xl text-sm font-semibold bg-brand-red text-white">নতুন সংবাদ লিখুন</button>
+        <button type="button" data-tab="articles" class="tab-btn whitespace-nowrap px-4 py-2 rounded-xl text-sm font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-50">সকল সংবাদ</button>
+        <button type="button" data-tab="comments" class="tab-btn whitespace-nowrap px-4 py-2 rounded-xl text-sm font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-50">মন্তব্য</button>
+        <button type="button" data-tab="subscribers" class="tab-btn whitespace-nowrap px-4 py-2 rounded-xl text-sm font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-50">সাবস্ক্রাইবার</button>
+      </div>
+
+      <!-- Tab: Editor -->
+      <section id="tabEditor" class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm">
+        <div class="flex items-center justify-between mb-5">
+          <h2 id="editorTitle" class="font-editorial text-xl font-bold">নতুন সংবাদ প্রকাশ করুন</h2>
+          <button id="cancelEditBtn" type="button" class="hidden text-xs font-semibold text-brand-red hover:underline">এডিট বাতিল করুন</button>
+        </div>
+        <form id="articleForm" class="space-y-4">
+          <input id="editingId" type="hidden" />
+          <div>
+            <label class="block text-sm font-semibold mb-1">সংবাদের শিরোনাম *</label>
+            <input id="artTitle" type="text" required placeholder="যেমন: চাষাঢ়ায় নতুন পার্ক উদ্বোধন" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-brand-red focus:outline-none text-sm" />
+          </div>
+
+          <div>
+            <label class="block text-sm font-semibold mb-1">সংক্ষিপ্ত সারসংক্ষেপ *</label>
+            <textarea id="artSummary" rows="2" required placeholder="হোমপেজে কার্ডের নিচে দেখানোর জন্য ১–২ লাইনের সারাংশ" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 focus:border-brand-red focus:outline-none text-sm"></textarea>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div>
+              <label class="block text-sm font-semibold mb-1">বিভাগ</label>
+              <select id="artCategory" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-sm focus:border-brand-red focus:outline-none">
+                <option value="নারায়ণগঞ্জ">নারায়ণগঞ্জ</option>
+                <option value="জাতীয়">জাতীয়</option>
+                <option value="অর্থনীতি">অর্থনীতি</option>
+                <option value="আন্তর্জাতিক">আন্তর্জাতিক</option>
+                <option value="খেলাধুলা">খেলাধুলা</option>
+                <option value="প্রযুক্তি">প্রযুক্তি</option>
+                <option value="সাহিত্য ও জীবন">সাহিত্য ও জীবন</option>
+                <option value="মতামত">মতামত</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-sm font-semibold mb-1">এলাকা</label>
+              <select id="artArea" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-sm focus:border-brand-red focus:outline-none">
+                <option value="চাষাঢ়া">চাষাঢ়া</option>
+                <option value="ফতুল্লা">ফতুল্লা</option>
+                <option value="বন্দর">বন্দর</option>
+                <option value="সিদ্ধিরগঞ্জ">সিদ্ধিরগঞ্জ</option>
+                <option value="রূপগঞ্জ">রূপগঞ্জ</option>
+                <option value="ঢাকা ও দেশ">ঢাকা ও দেশ</option>
+                <option value="বিশ্ব">বিশ্ব</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-sm font-semibold mb-1">প্রতিবেদক</label>
+              <input id="artAuthor" type="text" value="নিজস্ব প্রতিবেদক" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:border-brand-red focus:outline-none" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-sm font-semibold mb-1">ছবির লিংক (URL)</label>
+              <input id="artImage" type="url" placeholder="https://res.cloudinary.com/..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:border-brand-red focus:outline-none" />
+              <p class="text-[11px] text-slate-500 mt-1">Cloudinary বা যেকোনো ছবির ডাইরেক্ট https লিংক দিন।</p>
+            </div>
+            <div>
+              <label class="block text-sm font-semibold mb-1">ছবির ক্যাপশন</label>
+              <input id="artCaption" type="text" placeholder="ছবির নিচে ছোট বিবরণ (ঐচ্ছিক)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:border-brand-red focus:outline-none" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-sm font-semibold mb-1">বিস্তারিত সংবাদ *</label>
+            <textarea id="artBody" rows="7" required placeholder="প্রতিটি প্যারাগ্রাফের মাঝে একটি এন্টার (ফাঁকা লাইন) দিন..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-brand-red focus:outline-none text-sm leading-relaxed"></textarea>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-5 text-sm">
+            <label class="inline-flex items-center gap-2 cursor-pointer">
+              <input id="artBreaking" type="checkbox" class="w-4 h-4 accent-brand-red" />
+              <span>ব্রেকিং নিউজ টিকারে দেখাও</span>
+            </label>
+            <label class="inline-flex items-center gap-2 cursor-pointer">
+              <input id="artFeatured" type="checkbox" class="w-4 h-4 accent-brand-red" />
+              <span>প্রধান প্রচ্ছদ সংবাদ (Lead Story) করো</span>
+            </label>
+          </div>
+
+          <button id="publishBtn" type="submit" class="px-6 py-2.5 rounded-xl bg-brand-red hover:bg-brand-dark text-white font-semibold text-sm transition-colors inline-flex items-center gap-2">
+            <i data-lucide="send" class="w-4 h-4"></i>
+            <span id="publishBtnText">সংবাদ প্রকাশ করুন</span>
+          </button>
+        </form>
+      </section>
+
+      <!-- Tab: Articles List -->
+      <section id="tabArticles" class="hidden bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+        <h2 class="font-editorial text-xl font-bold mb-4">প্রকাশিত সংবাদসমূহ</h2>
+        <div id="adminArticlesList" class="divide-y divide-slate-100">
+          <p class="text-sm text-slate-500 py-6 text-center">লোড হচ্ছে...</p>
+        </div>
+      </section>
+
+      <!-- Tab: Comments -->
+      <section id="tabComments" class="hidden bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+        <h2 class="font-editorial text-xl font-bold mb-4">পাঠকের মন্তব্যসমূহ</h2>
+        <div id="adminCommentsList" class="divide-y divide-slate-100">
+          <p class="text-sm text-slate-500 py-6 text-center">লোড হচ্ছে...</p>
+        </div>
+      </section>
+
+      <!-- Tab: Subscribers -->
+      <section id="tabSubscribers" class="hidden bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+        <h2 class="font-editorial text-xl font-bold mb-4">নিউজলেটার সাবস্ক্রাইবার</h2>
+        <div id="adminSubscribersList" class="divide-y divide-slate-100">
+          <p class="text-sm text-slate-500 py-6 text-center">লোড হচ্ছে...</p>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 bg-slate-900 text-white px-4 py-2.5 rounded-full shadow-lg text-sm font-medium z-50"></div>
+
+  <script>
+    firebase.initializeApp(window.NV_FIREBASE_CONFIG);
+    const auth = firebase.auth();
+    const db = firebase.firestore();
+
+    let articlesCache = [];
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.remove('hidden');
+      setTimeout(() => t.classList.add('hidden'), 2600);
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      })[m]);
+    }
+
+    function switchTab(name) {
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        const active = btn.dataset.tab === name;
+        btn.className = active
+          ? 'tab-btn whitespace-nowrap px-4 py-2 rounded-xl text-sm font-semibold bg-brand-red text-white'
+          : 'tab-btn whitespace-nowrap px-4 py-2 rounded-xl text-sm font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-50';
+      });
+      document.getElementById('tabEditor').classList.toggle('hidden', name !== 'editor');
+      document.getElementById('tabArticles').classList.toggle('hidden', name !== 'articles');
+      document.getElementById('tabComments').classList.toggle('hidden', name !== 'comments');
+      document.getElementById('tabSubscribers').classList.toggle('hidden', name !== 'subscribers');
+    }
+
+    function resetForm() {
+      document.getElementById('articleForm').reset();
+      document.getElementById('editingId').value = '';
+      document.getElementById('artAuthor').value = 'নিজস্ব প্রতিবেদক';
+      document.getElementById('editorTitle').textContent = 'নতুন সংবাদ প্রকাশ করুন';
+      document.getElementById('publishBtnText').textContent = 'সংবাদ প্রকাশ করুন';
+      document.getElementById('cancelEditBtn').classList.add('hidden');
+    }
+
+    async function loadAllData() {
+      // Articles
+      const artSnap = await db.collection('articles').orderBy('createdAt', 'desc').limit(100).get();
+      articlesCache = artSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+      document.getElementById('statArticles').textContent = articlesCache.length;
+
+      const artList = document.getElementById('adminArticlesList');
+      if (articlesCache.length === 0) {
+        artList.innerHTML = `<p class="text-sm text-slate-500 py-8 text-center">এখনো কোনো সংবাদ প্রকাশ করা হয়নি। “নতুন সংবাদ লিখুন” ট্যাব থেকে প্রথম সংবাদ দিন!</p>`;
+      } else {
+        artList.innerHTML = articlesCache.map(a => `
+          <div class="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="min-w-0">
+              <div class="flex items-center gap-2 text-xs mb-1">
+                <span class="px-2 py-0.5 rounded bg-red-50 text-brand-red font-semibold">${escapeHtml(a.category)}</span>
+                <span class="text-slate-500">${escapeHtml(a.area)}</span>
+                ${a.breaking ? '<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 font-semibold">ব্রেকিং</span>' : ''}
+                ${a.featured ? '<span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 font-semibold">প্রচ্ছদ</span>' : ''}
+              </div>
+              <h3 class="font-editorial text-base font-bold text-slate-900">${escapeHtml(a.title)}</h3>
+              <p class="text-xs text-slate-500 mt-0.5">${escapeHtml(a.dateText || '')}</p>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <button type="button" data-edit="${a.id}" class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold hover:bg-slate-50">এডিট</button>
+              <button type="button" data-del-art="${a.id}" class="px-3 py-1.5 rounded-lg bg-red-50 text-red-700 text-xs font-semibold hover:bg-red-100">ডিলিট</button>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      // Comments
+      const comSnap = await db.collection('comments').orderBy('createdAt', 'desc').limit(100).get();
+      document.getElementById('statComments').textContent = comSnap.size;
+      const comList = document.getElementById('adminCommentsList');
+      if (comSnap.empty) {
+        comList.innerHTML = `<p class="text-sm text-slate-500 py-8 text-center">কোনো মন্তব্য নেই।</p>`;
+      } else {
+        comList.innerHTML = comSnap.docs.map(doc => {
+          const c = doc.data();
+          return `
+            <div class="py-3 flex items-start justify-between gap-3">
+              <div>
+                <p class="text-xs font-bold text-slate-800">${escapeHtml(c.name || 'পাঠক')} <span class="font-normal text-slate-400">• ${escapeHtml(c.timeText || '')}</span></p>
+                <p class="text-sm text-slate-700 mt-1">${escapeHtml(c.text)}</p>
+              </div>
+              <button type="button" data-del-com="${doc.id}" class="px-2.5 py-1 rounded-lg bg-red-50 text-red-700 text-xs font-semibold shrink-0">ডিলিট</button>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // Subscribers
+      const subSnap = await db.collection('subscribers').orderBy('createdAt', 'desc').limit(200).get();
+      document.getElementById('statSubscribers').textContent = subSnap.size;
+      const subList = document.getElementById('adminSubscribersList');
+      if (subSnap.empty) {
+        subList.innerHTML = `<p class="text-sm text-slate-500 py-8 text-center">কোনো সাবস্ক্রাইবার নেই।</p>`;
+      } else {
+        subList.innerHTML = subSnap.docs.map(doc => {
+          const s = doc.data();
+          return `
+            <div class="py-2.5 flex items-center justify-between gap-3 text-sm">
+              <span class="font-medium text-slate-800">${escapeHtml(s.email)}</span>
+              <button type="button" data-del-sub="${doc.id}" class="text-xs text-red-600 hover:underline">সরান</button>
+            </div>
+          `;
+        }).join('');
+      }
+    }
+
+    // Auth state listener
+    auth.onAuthStateChanged(user => {
+      document.getElementById('loginScreen').classList.toggle('hidden', !!user);
+      document.getElementById('dashboardScreen').classList.toggle('hidden', !user);
+      if (user) {
+        loadAllData().catch(err => showToast('ডেটা লোড সমস্যা: ' + err.message));
+      }
+      lucide.createIcons();
+    });
+
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const email = document.getElementById('loginEmail').value.trim();
+      const pass = document.getElementById('loginPassword').value;
+      const errEl = document.getElementById('loginError');
+      errEl.classList.add('hidden');
+      try {
+        await auth.signInWithEmailAndPassword(email, pass);
+      } catch (err) {
+        errEl.textContent = 'লগইন ব্যর্থ হয়েছে: ইমেইল বা পাসওয়ার্ড সঠিক কি না যাচাই করুন।';
+        errEl.classList.remove('hidden');
+      }
+    });
+
+    document.getElementById('logoutBtn').addEventListener('click', () => auth.signOut());
+
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    document.getElementById('cancelEditBtn').addEventListener('click', resetForm);
+
+    document.getElementById('articleForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const id = document.getElementById('editingId').value;
+      const bodyRaw = document.getElementById('artBody').value.trim();
+      const bodyParagraphs = bodyRaw.split(/\n+/).map(s => s.trim()).filter(Boolean);
+      const now = new Date();
+      const dateText = now.toLocaleDateString('bn-BD', { day: 'numeric', month: 'long', year: 'numeric' });
+      const wordCount = bodyRaw.split(/\s+/).length;
+      const readMins = Math.max(1, Math.ceil(wordCount / 160));
+
+      const data = {
+        title: document.getElementById('artTitle').value.trim(),
+        summary: document.getElementById('artSummary').value.trim(),
+        category: document.getElementById('artCategory').value,
+        area: document.getElementById('artArea').value,
+        author: document.getElementById('artAuthor').value.trim() || 'নিজস্ব প্রতিবেদক',
+        image: document.getElementById('artImage').value.trim(),
+        caption: document.getElementById('artCaption').value.trim(),
+        body: bodyParagraphs,
+        breaking: document.getElementById('artBreaking').checked,
+        featured: document.getElementById('artFeatured').checked,
+        readTime: `${readMins} মিনিট পড়া`,
+        dateText
+      };
+
+      const btn = document.getElementById('publishBtn');
+      btn.disabled = true;
+      try {
+        if (id) {
+          await db.collection('articles').doc(id).update(data);
+          showToast('সংবাদ সফলভাবে আপডেট হয়েছে!');
+        } else {
+          data.views = 0;
+          data.likes = 0;
+          data.createdAt = firebase.firestore.FieldValue.serverTimestamp();
+          await db.collection('articles').add(data);
+          showToast('নতুন সংবাদ সফলভাবে প্রকাশিত হয়েছে!');
+        }
+        resetForm();
+        await loadAllData();
+        switchTab('articles');
+      } catch (err) {
+        showToast('প্রকাশ করতে সমস্যা হয়েছে: ' + err.message);
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    document.addEventListener('click', async (e) => {
+      const editBtn = e.target.closest('[data-edit]');
+      if (editBtn) {
+        const a = articlesCache.find(x => x.id === editBtn.dataset.edit);
+        if (!a) return;
+        document.getElementById('editingId').value = a.id;
+        document.getElementById('artTitle').value = a.title || '';
+        document.getElementById('artSummary').value = a.summary || '';
+        document.getElementById('artCategory').value = a.category || 'নারায়ণগঞ্জ';
+        document.getElementById('artArea').value = a.area || 'চাষাঢ়া';
+        document.getElementById('artAuthor').value = a.author || 'নিজস্ব প্রতিবেদক';
+        document.getElementById('artImage').value = a.image || '';
+        document.getElementById('artCaption').value = a.caption || '';
+        document.getElementById('artBody').value = Array.isArray(a.body) ? a.body.join('\n\n') : (a.body || '');
+        document.getElementById('artBreaking').checked = !!a.breaking;
+        document.getElementById('artFeatured').checked = !!a.featured;
+        document.getElementById('editorTitle').textContent = 'সংবাদ এডিট করুন';
+        document.getElementById('publishBtnText').textContent = 'আপডেট সেভ করুন';
+        document.getElementById('cancelEditBtn').classList.remove('hidden');
+        switchTab('editor');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+      }
+
+      const delArt = e.target.closest('[data-del-art]');
+      if (delArt) {
+        try {
+          await db.collection('articles').doc(delArt.dataset.delArt).delete();
+          showToast('সংবাদ মুছে ফেলা হয়েছে');
+          await loadAllData();
+        } catch (err) { showToast('সমস্যা: ' + err.message); }
+        return;
+      }
+
+      const delCom = e.target.closest('[data-del-com]');
+      if (delCom) {
+        try {
+          await db.collection('comments').doc(delCom.dataset.delCom).delete();
+          showToast('মন্তব্য মুছে ফেলা হয়েছে');
+          await loadAllData();
+        } catch (err) { showToast('সমস্যা: ' + err.message); }
+        return;
+      }
+
+      const delSub = e.target.closest('[data-del-sub]');
+      if (delSub) {
+        try {
+          await db.collection('subscribers').doc(delSub.dataset.delSub).delete();
+          showToast('সাবস্ক্রাইবার সরানো হয়েছে');
+          await loadAllData();
+        } catch (err) { showToast('সমস্যা: ' + err.message); }
+      }
+    });
+
+    lucide.createIcons();
+  </script>
+</body>
+</html>
